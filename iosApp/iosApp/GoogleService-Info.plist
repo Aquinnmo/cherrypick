@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyB_LiiO7DTZD0gVYJp57UPNNhIm2_yAs7c</string>
+	<key>BUNDLE_ID</key>
+	<string>com.example.cherrypick</string>
+	<key>CLIENT_ID</key>
+	<string>913700115830-e83rk7ffnfg7t1itql7j5hog5b9avio6.apps.googleusercontent.com</string>
+	<key>DATABASE_URL</key>
+	<string>https://cherrypick-6-default-rtdb.firebaseio.com</string>
+	<key>GCM_SENDER_ID</key>
+	<string>913700115830</string>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:913700115830:ios:4222e235623e28071b5657</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>PROJECT_ID</key>
+	<string>cherrypick-6</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.913700115830-e83rk7ffnfg7t1itql7j5hog5b9avio6</string>
+	<key>STORAGE_BUCKET</key>
+	<string>cherrypick-6.firebasestorage.app</string>
+</dict>
+</plist>
