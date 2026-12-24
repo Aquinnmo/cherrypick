@@ -1,6 +1,8 @@
 package com.example.cherrypick
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -13,6 +15,7 @@ import com.example.cherrypick.ui.PicksScreen
 import com.example.cherrypick.ui.SignUpScreen
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.auth
+import kotlinx.coroutines.launch
 
 private object Routes {
     const val LOGIN = "login"
@@ -28,6 +31,8 @@ private object Routes {
 @Composable
 fun App() = CherryPickTheme {
     val navController = rememberNavController()
+    val api = remember { CherrypickApi() }
+    val coroutineScope = rememberCoroutineScope()
     val startDestination = if (Firebase.auth.currentUser != null) Routes.LEAGUES else Routes.LOGIN
 
     NavHost(navController = navController, startDestination = startDestination) {
@@ -43,6 +48,7 @@ fun App() = CherryPickTheme {
         }
         composable(Routes.SIGN_UP) {
             SignUpScreen(
+                api = api,
                 onSignedUp = {
                     navController.navigate(Routes.LEAGUES) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
@@ -53,7 +59,16 @@ fun App() = CherryPickTheme {
         }
         composable(Routes.LEAGUES) {
             LeaguesScreen(
+                api = api,
                 onLeagueClick = { leagueId -> navController.navigate(Routes.picks(leagueId)) },
+                onSignOut = {
+                    coroutineScope.launch {
+                        Firebase.auth.signOut()
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(Routes.LEAGUES) { inclusive = true }
+                        }
+                    }
+                },
             )
         }
         composable(
@@ -61,7 +76,7 @@ fun App() = CherryPickTheme {
             arguments = listOf(navArgument("leagueId") { type = NavType.StringType }),
         ) { backStackEntry ->
             val leagueId = backStackEntry.arguments?.read { getString("leagueId") }.orEmpty()
-            PicksScreen(leagueId = leagueId, onBack = { navController.popBackStack() })
+            PicksScreen(api = api, leagueId = leagueId, onBack = { navController.popBackStack() })
         }
     }
 }
