@@ -56,4 +56,17 @@ jobs:
           -scheme iosApp
           -configuration Debug
           -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/ios
           CODE_SIGNING_ALLOWED=NO
+      - name: Check that it starts without crashing
+        run: |
+          device=$(xcrun simctl list devices available --json |
+            jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/ios/Build/Products/Debug-iphonesimulator/Cherrypick.app
+          pid=$(xcrun simctl launch "$device" com.example.cherrypick | awk '{print $NF}')
+          sleep 20
+          if ! kill -0 "$pid"; then
+            xcrun simctl spawn "$device" log show --last 2m --predicate 'process == "Cherrypick"' | tail -100
+            exit 1
+          fi
