@@ -1,0 +1,23 @@
+{
+  "name": "cherrypick-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "emulators": "firebase emulators:start --project demo-cherrypick",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc",
+    "test": "firebase emulators:exec --only firestore --project demo-cherrypick \"vitest run\""
+  },
+  "dependencies": {
+    "hono": "^5.0.5",
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "firebase-tools": "^16.0.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

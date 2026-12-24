@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cherrypick-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": { "FIREBASE_PROJECT_ID": "cherrypick-6" },
+  // Every minute. Each run does at most two NHL requests, and usually none, to stay
+  // inside the Free plan's 10 ms of CPU. See src/sync.ts.
+  "triggers": { "crons": ["* * * * *"] }
+  // Secret, set with `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT`:
+  // the whole JSON key file of a Firebase service account.
+}
