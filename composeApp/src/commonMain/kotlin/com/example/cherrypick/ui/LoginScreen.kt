@@ -51,6 +51,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onNavigateToSignUp: () -> Unit) {
             value = email,
             onValueChange = { email = it },
             label = { Text("email") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 32.dp),
         )
 
@@ -58,6 +59,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onNavigateToSignUp: () -> Unit) {
             value = password,
             onValueChange = { password = it },
             label = { Text("password") },
+            singleLine = true,
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -80,7 +82,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onNavigateToSignUp: () -> Unit) {
                     errorMessage = null
                     coroutineScope.launch {
                         runCatching {
-                            Firebase.auth.signInWithEmailAndPassword(email, password)
+                            Firebase.auth.signInWithEmailAndPassword(email.trim(), password)
                         }.onSuccess {
                             onLoggedIn()
                         }.onFailure {
