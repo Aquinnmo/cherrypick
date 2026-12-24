@@ -1,4 +1,3 @@
-import type { Firestore } from "./firestore";
 import {
   addDays,
   toDate,
@@ -13,7 +12,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const REGULAR_SEASON = 2;
-const SEASON_PATH = "schedule/current";
 
 /** The parts of https://api-web.nhle.com/v1/schedule/{date} the game uses. */
 export interface NhlSchedule {
@@ -125,9 +123,9 @@ async function findSeason(
   };
 }
 
-export async function readSeason(db: Firestore): Promise<Season | null> {
-  const doc = await db.get(SEASON_PATH);
-  return doc ? (JSON.parse(doc.fields.json as string) as Season) : null;
+export async function readSeason(db: D1Database): Promise<Season | null> {
+  const json = await db.prepare("SELECT json FROM schedule").first<string>("json");
+  return json === null ? null : JSON.parse(json);
 }
 
 /**
@@ -135,7 +133,7 @@ export async function readSeason(db: Firestore): Promise<Season | null> {
  * about 28 requests, which is too much JSON for one run on the Free plan, so a new season
  * fills in over about 15 minutes, starting with the weekends still to be played.
  */
-export async function sync(db: Firestore, now: number, fetchSchedule: FetchSchedule): Promise<void> {
+export async function sync(db: D1Database, now: number, fetchSchedule: FetchSchedule): Promise<void> {
   const stored = await readSeason(db);
   const season = await findSeason(stored, now, fetchSchedule);
   if (!season) return;
@@ -173,7 +171,8 @@ export async function sync(db: Firestore, now: number, fetchSchedule: FetchSched
   }
 
   if (due.length === 0 && season === stored) return;
-  // Stored as one JSON string: a request then costs one read and little CPU, where a
-  // document per game would cost hundreds of reads.
-  await db.commit({ path: SEASON_PATH, fields: { season: season.id, json: JSON.stringify(season) } });
+  await db
+    .prepare("INSERT INTO schedule (id, json) VALUES (1, ?) ON CONFLICT DO UPDATE SET json = excluded.json")
+    .bind(JSON.stringify(season))
+    .run();
 }

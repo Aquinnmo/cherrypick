@@ -17,8 +17,8 @@ Each user will pick for every Friday, Saturday, and Sunday game on the NHL sched
 ## Tech Stack:
 
 - Mobile Front-End: Kotlin Multiplatform with Compose
-- Sign-in and database: Firebase
-- API: Cloudflare Workers
+- Sign-in: Firebase Authentication
+- API and database: Cloudflare Workers and D1
 
 ## Back-End
 

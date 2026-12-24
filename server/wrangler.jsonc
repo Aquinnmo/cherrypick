@@ -7,7 +7,13 @@
   "vars": { "FIREBASE_PROJECT_ID": "cherrypick-6" },
   // Every minute. Each run does at most two NHL requests, and usually none, to stay
   // inside the Free plan's 10 ms of CPU. See src/sync.ts.
-  "triggers": { "crons": ["* * * * *"] }
-  // Secret, set with `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT`:
-  // the whole JSON key file of a Firebase service account.
+  "triggers": { "crons": ["* * * * *"] },
+  // `npx wrangler d1 create cherrypick` prints the id. It isn't a secret.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cherrypick",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
 }

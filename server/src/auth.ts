@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 /** Returns the uid a Firebase ID token was issued to, and throws if the token is not valid. */
 export type VerifyToken = (token: string) => Promise<string>;
@@ -21,10 +21,3 @@ export function firebaseVerifier(
     return payload.sub;
   };
 }
-
-/** The Auth emulator does not sign its tokens. Only ever used together with the Firestore emulator. */
-export const emulatorVerifier: VerifyToken = async (token) => {
-  const { sub } = decodeJwt(token);
-  if (!sub) throw new Error("The token has no uid.");
-  return sub;
-};

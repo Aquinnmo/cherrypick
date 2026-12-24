@@ -1,53 +1,47 @@
 # Cherrypick API
 
-A Cloudflare Worker between the app and Firestore. It checks the Firebase sign-in token
-on every request, enforces the game's rules, and copies the NHL schedule and results into
-Firestore every minute. It runs on Cloudflare's and Firebase's free plans.
+A Cloudflare Worker with a D1 database. It checks the Firebase sign-in token on every request,
+enforces the game's rules, and copies the NHL schedule and results into the database every
+minute. It is built to fit Cloudflare's free plan.
+
+Firebase is used for sign-in only. The Worker checks tokens against Google's public keys, so it
+needs no Firebase secret.
 
 ## Deploy
 
-You need Node 22 or later, a Cloudflare account, and access to the `cherrypick-6` Firebase project.
+You need Node 22 or later and a Cloudflare account.
 
-1. In the [Firebase console](https://console.firebase.google.com/project/cherrypick-6), check
-   that Firestore has a database and that email/password sign-in is on.
-2. In Project settings > Service accounts, choose **Generate new private key**. The file gives
-   full access to the project: keep it out of git, and delete it after step 4.
-3. Deploy. This prints the API's address.
+1. In the [Firebase console](https://console.firebase.google.com/project/cherrypick-6/authentication/providers),
+   check that email/password sign-in is on.
+2. Create the database, and put the `database_id` it prints in `wrangler.jsonc`. The id isn't a secret.
 
    ```bash
    cd server
    npm ci
    npx wrangler login
-   npm run deploy
+   npx wrangler d1 create cherrypick
    ```
-4. Give the Worker the key:
+3. Deploy. This creates or updates the tables, then prints the API's address.
 
    ```bash
-   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT < path/to/key.json
+   npm run deploy
    ```
-5. Put the address in `API_BASE_URL` in `composeApp/src/commonMain/kotlin/com/example/cherrypick/Api.kt`.
+4. Put the address in `API_BASE_URL` in `composeApp/src/commonMain/kotlin/com/example/cherrypick/Api.kt`.
 
 The first schedule takes about 15 minutes to load, starting with the coming weekend.
 
-`firestore.rules` refuses every client except the API. The app needs nothing else, but
-publishing it (`npx firebase deploy --only firestore:rules --project cherrypick-6`) also cuts
-off anything that reads Firestore without a service account.
-
 ## Run it locally
-
-Needs Java 25 or later for the Firebase emulators.
 
 ```bash
 npm ci
-cp .dev.vars.example .dev.vars
-npm run emulators   # in one terminal
-npm run dev         # in another: http://localhost:8787
+npm run dev   # http://localhost:8787, with a local database
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"   # loads two weekends, repeat for more
 ```
 
-Set `API_BASE_URL` to `http://10.0.2.2:8787` to use it from the Android emulator.
+Set `API_BASE_URL` to `http://10.0.2.2:8787` to use it from the Android emulator. Sign-in still
+goes to the real Firebase project.
 
-`npm test` runs the tests against the Firestore emulator. `npm run typecheck` checks types.
+`npm test` runs the tests against Cloudflare's local D1. `npm run typecheck` checks types.
 
 ## Game rules
 
@@ -59,7 +53,7 @@ Set `API_BASE_URL` to `http://10.0.2.2:8787` to use it from the Android emulator
 - Postponed games don't count. One that moves to another weekend keeps its pick there.
 - Ties go to more correct picks, then fewer wrong ones, then share the place.
 - Anyone can create a league and invite others with its 6-character code. Up to 30 members
-  a league and 10 leagues a player. If the owner leaves, the longest-standing member takes over.
+  a league and 10 leagues a player. The last member to leave closes the league.
 - A new week becomes current on Tuesday at 08:00 UTC. Standings reset a month before the next season.
 
 Points and limits are in `src/rules.ts`, the rest of scoring in `src/scoring.ts`.
@@ -80,11 +74,10 @@ Every route needs `Authorization: Bearer <Firebase ID token>`. Errors look like 
 | `PUT /leagues/:id/picks/:gameId {team}` | Picks a team. `null` clears the pick |
 | `DELETE /leagues/:id/membership` | Leaves the league. The last member out deletes it |
 
-## Firestore
+## Database
 
-| Document | Holds |
-| --- | --- |
-| `schedule/current` | The season, its weekends and games, as one JSON string to keep reads low |
-| `users/{uid}` | `name` |
-| `leagues/{code}` | `name`, `ownerId`, `memberIds`, `members.{uid}.name` and `.joinedAt` |
-| `entries/{code}_{uid}_{season}` | `picks.{gameId}`: the team picked |
+The tables are in [`migrations`](./migrations). Change them by adding a new file there, never by
+editing one that has been deployed.
+
+D1's free plan allows 5 million rows read and 100,000 written a day. To stay well inside that, a
+player's picks for a season are one row per league, and the whole schedule is a single row.

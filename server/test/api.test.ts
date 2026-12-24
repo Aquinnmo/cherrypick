@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { createApi } from "../src/api";
 import type { Season } from "../src/schedule";
-import { testDb } from "./emulator";
+import { testDatabase } from "./database";
 import { at, final, game, season } from "./fixtures";
 
 const FRIDAY = "2026-10-02T23:00:00Z";
@@ -10,15 +10,16 @@ const SUNDAY = "2026-10-04T23:00:00Z";
 let api: ReturnType<typeof createApi>;
 let now: number;
 let current: Season | null;
-let project = 0;
+const { db, reset } = await testDatabase();
 
-beforeEach(() => {
+beforeEach(async () => {
+  await reset();
   now = at("2026-10-01T12:00:00Z");
   current = season([
     { friday: "2026-10-02", syncedAt: 1, games: [game("2026020001", FRIDAY), game("2026020002", SUNDAY)] },
   ]);
   api = createApi({
-    db: testDb(`demo-api-${Date.now()}-${project++}`),
+    db,
     // In these tests a token is just the uid.
     verifyToken: async (token) => {
       if (token === "bad") throw new Error("bad token");
@@ -103,6 +104,27 @@ test("picks can be cleared, and quick taps on several games all stick", async ()
   });
   await pick("2026020001", null);
   expect((await call("adam", "GET", `/leagues/${id}`)).body.picks).toEqual({ 2026020002: "MTL" });
+});
+
+test("a league stops at 30 members, even when they all join at once", async () => {
+  const id = await league("adam");
+  const uids = Array.from({ length: 32 }, (_, index) => `player${index}`);
+  for (const uid of uids) await call(uid, "PUT", "/me", { name: uid });
+  const joins = await Promise.all(uids.map((uid) => call(uid, "POST", "/leagues/join", { code: id })));
+  expect(joins.filter(({ status }) => status === 200)).toHaveLength(29);
+  expect(joins.filter(({ status }) => status === 409)).toHaveLength(3);
+});
+
+test("a new season starts from zero and leaves the old picks alone", async () => {
+  const id = await league("adam");
+  await call("adam", "PUT", `/leagues/${id}/picks/2026020001`, { team: "TOR" });
+  const old = current!;
+  Object.assign(old.weekends[0]!.games[0]!, final(3, 2));
+  current = { ...old, id: "20272028" };
+  expect((await call("adam", "GET", `/leagues/${id}`)).body.picks).toEqual({});
+  expect((await call("adam", "GET", `/leagues/${id}/standings`)).body.standings[0].points).toBe(0);
+  current = old;
+  expect((await call("adam", "GET", `/leagues/${id}/standings`)).body.standings[0].points).toBe(1);
 });
 
 test("picks belong to one league", async () => {

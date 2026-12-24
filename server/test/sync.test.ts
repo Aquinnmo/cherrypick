@@ -1,14 +1,13 @@
 import { beforeEach, expect, test } from "vitest";
-import type { Firestore } from "../src/firestore";
 import { addDays, findGame } from "../src/schedule";
 import { readSeason, sync, type NhlGame, type NhlSchedule } from "../src/sync";
-import { testDb } from "./emulator";
+import { testDatabase } from "./database";
 import { at } from "./fixtures";
 
 const NOW = at("2026-12-24T05:00:00Z");
 const MINUTE = 60_000;
 
-let db: Firestore;
+const { db, reset } = await testDatabase();
 let games: Map<string, NhlGame[]>;
 let requests: string[];
 
@@ -34,9 +33,8 @@ async function fetchSchedule(date: string): Promise<NhlSchedule> {
   };
 }
 
-let project = 0;
-beforeEach(() => {
-  db = testDb(`demo-sync-${Date.now()}-${project++}`);
+beforeEach(async () => {
+  await reset();
   requests = [];
   games = new Map([
     // 00:00 UTC on the 26th is Friday evening in North America.
